@@ -1,4 +1,6 @@
 // Unit and integration tests. No external framework.
+#include "book.h"
+#include "kbnk.h"
 #include <iostream>
 #include <random>
 #include <sstream>
@@ -169,7 +171,8 @@ static SearchResult search(const Position& p, const Limits& limits, bool exact =
     s.features = Features{};
     s.useNnue  = !exact;
     if (exact)  // only techniques that cannot change a fixed-depth score
-        s.features = {false, true, false, false, false, false, false, false, false, false, false};
+        s.features = {false, true, false, false, false, false, false, false, false, false, false,
+                      false, false, false, false};
     s.prepare(limits);
     return s.run(p, {});
 }
@@ -358,7 +361,7 @@ static void test_nnue() {
             p.do_move(m);
             acc = next;
             nnue::refresh(p, fresh);
-            CHECK(std::memcmp(&acc, &fresh, sizeof acc) == 0);
+            CHECK(std::memcmp(acc.v, fresh.v, sizeof acc.v) == 0);
             CHECK(nnue::evaluate(acc, p.side_to_move())
                   == nnue::evaluate_scalar(acc, p.side_to_move()));
         }
@@ -435,6 +438,70 @@ static void test_mop_up() {
     CHECK(evaluate_mop_up(from("k7/8/2K5/8/8/8/8/2B1N3 w - - 0 1"), score) && cornered > score);
 }
 
+static void test_kbnk() {
+    // Longest win in this ending is 33 moves; compare results with the tablebases.
+    std::mt19937 rng(5);
+    const bool   tables = tb::largest() >= 4;
+    int          wins = 0, longest = 0;
+    for (int i = 0; i < 4000 / scale; ++i) {
+        char board[64] = {};
+        int  squares[4];
+        bool clash = false;
+        for (int k = 0; k < 4; ++k) {
+            squares[k] = int(rng() % 64);
+            clash |= board[squares[k]] != 0;
+            board[squares[k]] = "KBNk"[k];
+        }
+        if (clash)
+            continue;
+        std::string fen;
+        for (int r = 7; r >= 0; --r) {
+            int empty = 0;
+            for (int f = 0; f < 8; ++f) {
+                if (!board[r * 8 + f]) {
+                    ++empty;
+                    continue;
+                }
+                if (empty)
+                    fen += char('0' + empty);
+                empty = 0;
+                fen += board[r * 8 + f];
+            }
+            if (empty)
+                fen += char('0' + empty);
+            fen += r ? "/" : "";
+        }
+        Position p;
+        if (p.set(fen + (i & 1 ? " b - - 0 1" : " w - - 0 1")))
+            continue;
+        CHECK(kbnk::applies(p));
+        const auto d = kbnk::distance(p);
+        if (d) {
+            ++wins;
+            longest = std::max(longest, *d);
+            CHECK(*d <= 66);
+        }
+        int score = 0;
+        if (tables && tb::probe_wdl(p, score))
+            CHECK((score != 0) == d.has_value());
+    }
+    CHECK(wins > 0 && longest > 30);
+}
+
+static void test_book() {
+    CHECK(book::broken_lines() == 0);  // every line replays legally
+    Position pos;
+    for (int gambits = 0; gambits < 2; ++gambits)
+        for (std::uint64_t r = 0; r < 40; ++r)
+            CHECK(bool(book::probe(pos, gambits != 0, r)));
+    CHECK(!pos.set("8/8/4k3/8/8/3QK3/8/8 w - - 0 1"));
+    CHECK(!book::probe(pos, false, 0));
+    // After 1.e4 e5 the gambit setting chooses a gambit (2.f4, 2.d4 or 2.Nc3 then f4).
+    CHECK(!pos.set("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"));
+    for (std::uint64_t r = 0; r < 40; ++r)
+        CHECK(bool(book::probe(pos, true, r)));
+}
+
 static void test_uci() {
     std::ostringstream out;
     auto has = [](const std::string& s, const char* what) { return s.find(what) != std::string::npos; };
@@ -497,6 +564,10 @@ int main(int argc, char** argv) {
     std::cerr << "test_tablebases" << std::endl;
     test_tablebases();
     test_mop_up();
+    std::cerr << "test_kbnk" << std::endl;
+    test_kbnk();
+    std::cerr << "test_book" << std::endl;
+    test_book();
     std::cerr << "test_uci" << std::endl;
     test_uci();
     std::cerr << "test_perft" << std::endl;

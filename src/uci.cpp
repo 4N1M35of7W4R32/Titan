@@ -1,5 +1,7 @@
 #include "uci.h"
 
+#include "book.h"
+
 #include "eval.h"
 #include "tb.h"
 
@@ -28,7 +30,7 @@ bool Uci::execute(const std::string& line) {
     args >> command;
 
     if (command == "uci")
-        send("id name TITAN 1.2\nid author TITAN project\n"
+        send("id name TITAN 1.3\nid author TITAN project\n"
              "option name Threads type spin default 1 min 1 max 256\n"
              "option name MultiPV type spin default 1 min 1 max 256\n"
              "option name UseNNUE type check default true\n"
@@ -37,7 +39,9 @@ bool Uci::execute(const std::string& line) {
              "option name Hash type spin default 16 min 1 max 4096\n"
              "option name Clear Hash type button\n"
              "option name Move Overhead type spin default 30 min 0 max 5000\n"
-             "option name Ponder type check default false\nuciok");
+             "option name Ponder type check default false\n"
+             "option name OwnBook type check default false\n"
+             "option name Gambits type check default false\nuciok");
     else if (command == "isready")
         send("readyok");
     else if (command == "ucinewgame") {
@@ -105,6 +109,10 @@ void Uci::set_option(std::istringstream& args) {
     stop_worker();  // options never change under a running search
     if (name == "Move Overhead")
         set_int(value, moveOverhead_, 0, 5000);
+    else if (name == "OwnBook")
+        ownBook_ = value == "true";
+    else if (name == "Gambits")
+        gambits_ = value == "true";
     else if (name == "Threads")
         set_int(value, search_.threads, 1, 256);
     else if (name == "MultiPV")
@@ -226,6 +234,16 @@ void Uci::go(std::istringstream& args) {
             limits.ponder = true;
     }
     limits_ = limits;
+    // Play from the book only in an ordinary game search.
+    if (ownBook_ && !limits.infinite && !limits.ponder && !limits.depth && !limits.nodes
+        && !limits.mate && limits.searchmoves.empty()) {
+        const auto seed = std::uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
+        if (const Move m = book::probe(pos_, gambits_, (seed * 0x9E3779B97F4A7C15ULL) >> 32)) {
+            send("info string book move");
+            send("bestmove " + to_uci(m));
+            return;
+        }
+    }
     search_.prepare(limits);  // before the thread starts, so "stop" cannot be lost
     worker_ = std::thread(&Uci::run_search, this, pos_);
 }

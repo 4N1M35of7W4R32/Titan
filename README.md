@@ -6,7 +6,7 @@ neural network (NNUE) for evaluation. It runs on Windows and Linux.
 It was written with AI assistance: the code, network training and testing were done by
 Anthropic's Claude at the direction of the project owner.
 
-Current version: **1.2**
+Current version: **1.3**
 
 ## Features
 
@@ -14,23 +14,26 @@ Current version: **1.2**
 - Principal variation search with a transposition table and quiescence search
 - Null-move pruning, late-move reductions, shallow-depth pruning
 - Static exchange evaluation, capture and continuation history, singular extensions
+- Razoring, history pruning, ProbCut and correction history
 - NNUE evaluation with AVX2 support, built into the program
+- Exact play with king, bishop and knight against a lone king
+- A small opening book with an optional gambit setting
 - Multiple search threads and MultiPV
 - Syzygy endgame tablebases (through Fathom)
 
 ## Strength
 
-Results of 100-game matches at 8 seconds + 0.08 seconds per move, 64 MB hash:
+Results of 100-game matches at 8 seconds + 0.08 seconds per move, 64 MB hash, book off:
 
-| Opponent | Wins / Losses / Draws | TITAN 1.2 score |
+| Opponent | Wins / Losses / Draws | TITAN 1.3 score |
 |---|---|---|
-| TITAN 1.1 | 62 / 5 / 33 | 79% |
-| Stockfish 16, UCI_Elo 2800 | 40 / 34 / 26 | 53% |
-| Stockfish 16, UCI_Elo 3000 | 16 / 57 / 27 | 30% |
-| Stockfish 16, UCI_Elo 3190 | 4 / 78 / 18 | 13% |
+| TITAN 1.2 | 51 / 11 / 38 | 70% |
+| Stockfish 16, UCI_Elo 2800 | 51 / 26 / 23 | 63% |
+| Stockfish 16, UCI_Elo 3000 | 28 / 43 / 29 | 43% |
+| Stockfish 16, UCI_Elo 3190 | 17 / 63 / 20 | 27% |
 
-This is roughly 2850 on Stockfish 16's limited-strength scale at this time control. It is
-**not** a CCRL or FIDE rating. TITAN is far weaker than full-strength Stockfish.
+This is roughly 2950 on Stockfish 16's limited-strength scale at this time control. It
+is **not** a CCRL or FIDE rating. TITAN is far weaker than full-strength Stockfish.
 See [docs/REPORT.md](docs/REPORT.md) for test conditions and history.
 
 ## Install on Windows
@@ -55,6 +58,8 @@ Add it to your chess program as a **UCI** engine. No separate network file is ne
 | Move Overhead | 30 | Milliseconds kept in reserve per move |
 | Ponder | false | Allow thinking on the opponent's time |
 | Clear Hash | | Empty the transposition table |
+| OwnBook | false | Play the first moves from the built-in book |
+| Gambits | false | With OwnBook on, choose gambit lines where possible |
 
 `go` supports clocks, `movetime`, `depth`, `nodes`, `mate`, `searchmoves`, `infinite`,
 `ponder` and `perft`. Extra commands are `eval` and `d`.
@@ -62,8 +67,8 @@ Add it to your chess program as a **UCI** engine. No separate network file is ne
 ## Known limitations
 
 - Chess960 is not supported.
-- Without tablebases, it can fail to mate with king, bishop and knight against a king.
-- With very small node limits, it may not look at every move.
+- The opening book is small: a few dozen lines.
+- With a very short clock, the bishop and knight table is built in the background first.
 - The Windows build has been tested under Wine. Visual Studio and ARM builds are untested.
 
 ## Build on Linux
@@ -97,7 +102,7 @@ cmake --preset release && cmake --build --preset release -j   # embeds the new n
 scripts/sprt.sh new_engine old_engine          # keep it only if it passes
 ```
 
-The included network was trained on about 15.8 million positions from TITAN's own games.
+The included network was trained on about 27.8 million positions from TITAN's own games.
 The training data is not included.
 
 ## Testing tools
@@ -124,6 +129,10 @@ Set `TITAN_TB_PATH` to a tablebase folder to enable the tablebase unit tests.
 | `net/` | Network and its training record |
 | `third_party/fathom/` | Syzygy probing code |
 | `docs/` | Design and results |
+
+## Licence
+
+TITAN is released under the MIT licence. See [LICENSE](LICENSE).
 
 ## Credits
 

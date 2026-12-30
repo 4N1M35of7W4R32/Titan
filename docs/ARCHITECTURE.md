@@ -101,7 +101,7 @@ has been chosen for TITAN yet; that is the owner's decision.
 | 1 | Board, movegen, validation, UCI | Done |
 | 2 | Alpha-beta, ordering, iterative deepening, basic evaluation | Done |
 | 3 | PVS, table, quiescence, pruning, time management | Done; each passed SPRT |
-| 4 | NNUE and training | Done; three network generations, each passed SPRT |
+| 4 | NNUE and training | Done; four network generations in use so far, each passed SPRT |
 | 5 | Threads, Syzygy, SIMD, endgames | Done except AVX-512 and NEON kernels; no dedicated fortress or zugzwang evaluation |
 | 6 | Competition testing | Partial: Stockfish 16, not 19 (see REPORT.md) |
 | 7 | Release | Windows and Linux builds, documentation, report |

@@ -1,6 +1,52 @@
-# Performance and testing report (26–29 December 2026)
+# Performance and testing report (26–30 December 2026)
 
 ## Summary
+
+- TITAN 1.3 adds four search changes, a network retrained on 27.8 million positions, exact
+  bishop and knight mating, and an optional opening book with gambits.
+- Against 1.2 it scored 70% (51 wins, 11 losses, 38 draws).
+- On Stockfish 16's limited-strength scale it measures roughly **2950** at 8+0.08 (1.2:
+  2850). This is **not a rating**. The target of 3100 was **not reached**.
+- TITAN is still far weaker than full-strength Stockfish. Stockfish 19 was not tested here.
+
+## Version 1.3 (alpha = beta = 0.05, bounds 0 and 15)
+
+| Change | Time control | Games | W / L / D | Elo ± 95% | Result |
+|---|---|---|---|---|---|
+| Razoring and history pruning, ProbCut, correction history with 50-move scaling, deeper reductions, tested together | 5+0.05 | 374 | 114 / 61 / 199 | 50 ± 24 | accepted |
+| New layout (4 king buckets, 8 outputs), 128 units | 8+0.08 | 800 | 217 / 200 / 383 | 7 ± 18 | stopped, not proven, **not used** |
+| New layout, 256 units | 8+0.08 | 160 | 36 / 64 / 60 | -61 ± 40 | stopped, **not used** |
+| Previous layout retrained on 27.8 million positions | 8+0.08 | 216 | 87 / 27 / 102 | 99 ± 34 | accepted |
+
+The four search changes were not tested one by one, so their separate values are unknown.
+The new data is 12 million positions at 5,000 nodes per move from the improved search.
+
+### Benchmarks of 1.3 (8+0.08, 64 MB hash, 100 games each, book off)
+
+| Opponent | W / L / D | TITAN 1.3 score | Implied level |
+|---|---|---|---|
+| TITAN 1.2 | 51 / 11 / 38 | 70% | self-play, overstates gains |
+| Stockfish 16, UCI_Elo 2800 | 51 / 26 / 23 | 63% | about 2890 |
+| Stockfish 16, UCI_Elo 3000 | 28 / 43 / 29 | 43% | about 2950 |
+| Stockfish 16, UCI_Elo 3190 | 17 / 63 / 20 | 27% | about 3020 |
+
+Each figure has an uncertainty of roughly 60 to 70 points.
+
+### Opening book and gambits
+
+`OwnBook` and `Gambits` are off by default. In 40 games between the book with gambits and
+the book without, the gambit side won 6, lost 9 and drew 25 (-26 ± 75). That is too few
+games to say what gambits cost.
+
+### Other checks of 1.3
+
+Unit tests on Linux and on Windows under Wine, sanitizer quick run, 10,000-position move
+comparison with python-chess, game smoke test of the Windows build, 59 of 60 tactics, and
+10 of 10 conversions in each of K+Q, K+R, K+P, K+B+B and K+B+N (K+B+N was 25 of 30 in 1.2;
+it now comes from a computed table). With very small node limits the search now always
+finishes one full ply. Chess960 is still not supported.
+
+## Summary of version 1.2
 
 - TITAN 1.2 adds three search techniques and a new network trained on 15.8 million
   positions. In a direct match with 1.1: 62 wins, 5 losses, 33 draws.

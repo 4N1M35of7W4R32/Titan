@@ -16,9 +16,11 @@
 // Bit mask of search features, for A/B testing: transposition table 1, PVS with
 // aspiration 2, null move 4, late move reductions 8, shallow pruning 16, check
 // extension 32, stability-based time use 64, exchange evaluation 128, capture and
-// continuation history 256, singular extensions 512, improving/internal reductions 1024.
+// continuation history 256, singular extensions 512, improving/internal reductions 1024,
+// razoring and history pruning 2048, ProbCut 4096, correction history and 50-move
+// scaling 8192, deeper late-move reductions 16384.
 #ifndef TITAN_FEATURES
-  #define TITAN_FEATURES 1023
+  #define TITAN_FEATURES 32767
 #endif
 
 namespace titan {
@@ -61,6 +63,10 @@ struct Features {
     bool richHistory   = (TITAN_FEATURES & 256) != 0;
     bool singular      = (TITAN_FEATURES & 512) != 0;
     bool refinements   = (TITAN_FEATURES & 1024) != 0;
+    bool morePruning   = (TITAN_FEATURES & 2048) != 0;
+    bool probCut       = (TITAN_FEATURES & 4096) != 0;
+    bool correction    = (TITAN_FEATURES & 8192) != 0;
+    bool moreLmr       = (TITAN_FEATURES & 16384) != 0;
 };
 
 using InfoFn = std::function<void(const std::string&)>;

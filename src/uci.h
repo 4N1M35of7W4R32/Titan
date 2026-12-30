@@ -41,6 +41,8 @@ class Uci {
     Search            search_;
     Limits            limits_;
     int               moveOverhead_ = 30;
+    bool              ownBook_ = false;
+    bool              gambits_ = false;
 };
 
 }  // namespace titan

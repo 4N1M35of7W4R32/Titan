@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(TITAN VERSION 1.2 LANGUAGES C CXX)
+project(TITAN VERSION 1.3 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,7 +17,7 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/net/titan.nnue)
   set(TITAN_NET_DEPENDS ${CMAKE_SOURCE_DIR}/net/titan.nnue)
 endif()
 add_library(titan_core STATIC src/bitboard.cpp src/position.cpp src/movegen.cpp src/eval.cpp
-  src/search.cpp src/tt.cpp src/uci.cpp
+  src/search.cpp src/tt.cpp src/uci.cpp src/book.cpp src/kbnk.cpp
   src/nnue.cpp src/tb.cpp src/datagen.cpp third_party/fathom/tbprobe.c
   ${CMAKE_BINARY_DIR}/embedded_net.cpp)
 # The default network is compiled into the engine.
